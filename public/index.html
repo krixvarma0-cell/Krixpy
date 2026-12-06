@@ -1,1 +1,110 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Spammer - Krix</title>
+    <style>
+        body { background: #0d1117; color: #00ff00; font-family: monospace; padding: 20px; }
+        h1 { color: #39ff14; text-align: center; }
+        .box { border: 1px solid #30363d; padding: 15px; margin-bottom: 15px; border-radius: 8px; }
+        input, button { padding: 10px; margin: 5px 0; background: #161b22; color: #00ff00; border: 1px solid #39ff14; border-radius: 5px; width: 100%; box-sizing: border-box; }
+        button { cursor: pointer; background: #238636; color: white; border: none; font-weight: bold; }
+        button:hover { background: #2ea043; }
+        #log { height: 200px; overflow-y: scroll; background: #000; border: 1px solid #39ff14; padding: 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>💀 WA SPAMMER 💀</h1>
+
+    <!-- Pairing Section -->
+    <div class="box">
+        <h3>1. Connect WhatsApp</h3>
+        <input type="text" id="phone" placeholder="Phone Number (e.g. 919264439821)">
+        <button onclick="pair()">Get Pair Code</button>
+        <p id="codeDisplay" style="color: yellow; font-size: 18px;"></p>
+    </div>
+
+    <!-- Setup Section -->
+    <div class="box">
+        <h3>2. Bot Settings</h3>
+        <input type="text" id="botName" placeholder="Bot Name (e.g. KRIX)" value="KRIX">
+        <input type="text" id="prefix" placeholder="Prefix (e.g. !)" value="!">
+        <input type="text" id="groupId" placeholder="Target Group ID (e.g. 123456@g.us)">
+        <input type="number" id="delay" placeholder="Delay in seconds" value="5">
+        <input type="file" id="msgFile" accept=".txt">
+        <button onclick="uploadFile()">Upload Messages.txt</button>
+    </div>
+
+    <!-- Control Section -->
+    <div class="box">
+        <h3>3. Controls</h3>
+        <button onclick="startSpam()" style="background: #238636;">🚀 START SPAM</button>
+        <button onclick="stopSpam()" style="background: #da3633;">🛑 STOP SPAM</button>
+    </div>
+
+    <!-- Logs -->
+    <div class="box">
+        <h3>Live Logs</h3>
+        <div id="log">Waiting...</div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        socket.on('pair_code', (data) => {
+            document.getElementById('codeDisplay').innerText = "Pair Code: " + data.code;
+        });
+
+        socket.on('log', (msg) => {
+            const logBox = document.getElementById('log');
+            logBox.innerHTML += `<br>[${new Date().toLocaleTimeString()}] ${msg}`;
+            logBox.scrollTop = logBox.scrollHeight;
+        });
+
+        async function pair() {
+            const phone = document.getElementById('phone').value;
+            await fetch('/api/pair', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone })
+            });
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('msgFile');
+            if (!fileInput.files[0]) return alert("File select karo!");
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const res = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            alert(`✅ ${data.count} messages upload ho gaye!`);
+        }
+
+        async function startSpam() {
+            const groupId = document.getElementById('groupId').value;
+            const delay = document.getElementById('delay').value;
+            const prefix = document.getElementById('prefix').value;
+            const botName = document.getElementById('botName').value;
+
+            const res = await fetch('/api/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ groupId, delay, prefix, botName })
+            });
+            const data = await res.json();
+            if(data.error) alert(data.error);
+            else alert(data.message);
+        }
+
+        async function stopSpam() {
+            await fetch('/api/stop', { method: 'POST' });
+            alert('Spam Stopped!');
+        }
+    </script>
+</body>
+</html>
